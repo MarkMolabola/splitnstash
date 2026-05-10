@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#6750A4">
+  <link rel="manifest" href="manifest.json">
+  <title>SplitnStash</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- ── SCAN TAB ── -->
+    <div class="tab-page active" id="tab-scan">
+      <div class="page-header">
+        <h1>SplitnStash</h1>
+      </div>
+      <div class="scan-preview-area">
+        <div id="preview-placeholder" class="preview-placeholder">
+          <div class="receipt-emoji">🧾</div>
+          <p>No receipt scanned yet</p>
+        </div>
+        <img id="receipt-preview" class="receipt-img hidden" alt="Receipt preview">
+      </div>
+      <div class="scan-controls">
+        <div id="scan-spinner" class="spinner hidden"></div>
+        <p id="scan-status" class="status-msg">Scan a receipt to get started</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-camera">Take Photo</button>
+          <button class="btn btn-secondary" id="btn-gallery">Pick from Gallery</button>
+        </div>
+        <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+        <input type="file" id="gallery-input" accept="image/*" hidden>
+      </div>
+    </div>
+
+    <!-- ── RECEIPTS TAB ── -->
+    <div class="tab-page" id="tab-receipts">
+      <div class="page-header">
+        <h1>Receipts</h1>
+      </div>
+      <div id="receipts-empty" class="empty-state hidden">
+        <p class="empty-title">No receipts yet</p>
+        <p class="empty-sub">Scan a receipt to get started</p>
+      </div>
+      <div id="receipts-list"></div>
+    </div>
+
+    <!-- ── SETTINGS TAB ── -->
+    <div class="tab-page" id="tab-settings">
+      <div class="page-header">
+        <h1>Settings</h1>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <p class="card-title">Gemini API Key</p>
+          <p class="muted" style="font-size:13px;line-height:1.5">
+            Required for scanning receipts. Get a free key at
+            <strong>aistudio.google.com</strong> → Get API key.
+          </p>
+          <input type="password" id="api-key-input" class="text-input" placeholder="Paste your Gemini API key here">
+          <button class="btn btn-primary" id="btn-save-key" style="margin-top:4px">Save Key</button>
+          <p id="key-status" class="muted" style="font-size:13px;text-align:center"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORT TAB ── -->
+    <div class="tab-page" id="tab-report">
+      <div class="page-header">
+        <h1>Report</h1>
+      </div>
+      <div class="report-scroll">
+        <select id="report-range" class="range-select">
+          <option>This Week</option>
+          <option>This Month</option>
+          <option>Last Month</option>
+          <option>Last 3 Months</option>
+        </select>
+        <div class="summary-card">
+          <p class="summary-label">Total Spent</p>
+          <p class="summary-total" id="report-total">$0.00</p>
+          <p class="summary-sub" id="report-sub">0 receipts · $0.00 avg</p>
+        </div>
+        <div id="report-empty" class="empty-state hidden">
+          <p>No receipts in this period</p>
+        </div>
+        <div id="report-data" class="hidden">
+          <h2 class="section-title">Top Stores</h2>
+          <div id="report-stores"></div>
+          <h2 class="section-title">Receipts</h2>
+          <div id="report-receipts-list"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── BOTTOM NAV ── -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="scan">
+      <span class="nav-icon">📷</span>
+      <span class="nav-label">Scan</span>
+    </button>
+    <button class="nav-btn" data-tab="receipts">
+      <span class="nav-icon">🧾</span>
+      <span class="nav-label">Receipts</span>
+    </button>
+    <button class="nav-btn" data-tab="report">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Report</span>
+    </button>
+    <button class="nav-btn" data-tab="settings">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+    </button>
+  </nav>
+
+  <!-- ── DETAIL PANEL ── -->
+  <div class="panel hidden" id="panel-detail">
+    <div class="panel-header">
+      <button class="icon-btn" id="detail-back">‹ Back</button>
+      <h1 class="panel-title">Receipt</h1>
+      <button class="icon-btn danger" id="detail-delete">Delete</button>
+    </div>
+    <div class="panel-body">
+      <div class="card">
+        <p class="card-title" id="detail-store-name"></p>
+        <p class="muted" id="detail-date"></p>
+      </div>
+      <h2 class="section-title">Items</h2>
+      <div class="card" id="detail-items"></div>
+      <div class="card">
+        <div class="row-between"><span class="muted">Subtotal</span><span id="detail-subtotal"></span></div>
+        <div class="row-between"><span class="muted">Tax</span><span id="detail-tax"></span></div>
+        <div class="row-between"><span class="muted">Tip</span><span id="detail-tip"></span></div>
+        <hr class="divider">
+        <div class="row-between">
+          <span class="bold lg">Total</span>
+          <span class="bold lg purple" id="detail-total"></span>
+        </div>
+      </div>
+      <button class="btn btn-primary full-width" id="btn-go-split">Split This Bill</button>
+    </div>
+  </div>
+
+  <!-- ── SPLIT PANEL ── -->
+  <div class="panel hidden" id="panel-split">
+    <div class="panel-header">
+      <button class="icon-btn" id="split-back">‹ Back</button>
+      <h1 class="panel-title">Split Bill</h1>
+      <button class="icon-btn accent" id="split-save">Save</button>
+    </div>
+    <div class="panel-body">
+      <div class="card">
+        <p class="card-title">People</p>
+        <div class="input-row">
+          <input type="text" id="person-input" placeholder="Add person name..." class="text-input">
+          <button class="btn btn-primary small" id="btn-add-person">Add</button>
+        </div>
+        <div id="people-chips" class="chips-container"></div>
+      </div>
+      <h2 class="section-title">Assign Items</h2>
+      <div id="split-items-list"></div>
+      <button class="btn btn-secondary full-width" id="btn-calculate">Calculate Split</button>
+      <div id="split-totals" class="hidden">
+        <h2 class="section-title">Totals</h2>
+        <div id="split-totals-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
